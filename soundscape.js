@@ -19,17 +19,26 @@ export function createSoundscape(foreground,canvas){
  const brush=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
  function controls(){document.querySelectorAll('.sound-icon').forEach(b=>{b.textContent=muted?'♫̸':'♪';b.setAttribute('aria-label',muted?'开启背景音乐':'关闭背景音乐');b.setAttribute('aria-pressed',String(!muted))})}
  function gain(){if(!musicGain)return;const now=context.currentTime,value=muted||ducked||document.hidden?0:.09;musicGain.gain.cancelScheduledValues(now);if(value===0)musicGain.gain.setValueAtTime(0,now);else musicGain.gain.setTargetAtTime(value,now,.18);canvas.dataset.musicMuted=String(value===0)}
- function start(){
-  if(!context){try{
-   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
-   context=new AudioCtx();analyser=context.createAnalyser();analyser.fftSize=1024;data=new Float32Array(analyser.fftSize);analyser.connect(context.destination);
-   musicGain=context.createGain();musicGain.gain.value=0;musicGain.connect(analyser);
-   const loop=backgroundLoop(context.sampleRate),buffer=context.createBuffer(1,loop.samples.length,loop.sr);buffer.copyToChannel(loop.samples,0);
-   source=context.createBufferSource();source.buffer=buffer;source.loop=true;source.connect(musicGain);source.start();
-   context.createMediaElementSource(foreground).connect(analyser);
-   started=true;gain();
-  }catch{canvas.dataset.audioState='unavailable';return}}
-  context.resume().then(()=>{canvas.dataset.audioState=context.state}).catch(()=>{});
+ function prepare(){
+  if(context)return;
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)throw Error('当前浏览器不支持音频，请换一个浏览器打开');
+  context=new AudioCtx();analyser=context.createAnalyser();analyser.fftSize=1024;data=new Float32Array(analyser.fftSize);analyser.connect(context.destination);
+  musicGain=context.createGain();musicGain.gain.value=0;musicGain.connect(analyser);
+  const loop=backgroundLoop(context.sampleRate),buffer=context.createBuffer(1,loop.samples.length,loop.sr);buffer.copyToChannel(loop.samples,0);
+  source=context.createBufferSource();source.buffer=buffer;source.loop=true;source.connect(musicGain);source.start();
+  context.createMediaElementSource(foreground).connect(analyser);started=true;gain();
+ }
+ async function start(timeout=8000){
+  prepare();
+  let timer;try{await Promise.race([context.resume(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('请点击开启声音')),timeout)})])}finally{clearTimeout(timer)}
+  if(context.state!=='running')throw Error('请点击开启声音');
+  const beginning=context.currentTime,deadline=performance.now()+2000;
+  while(context.currentTime<=beginning){if(performance.now()>deadline)throw Error('音频尚未启动，请重试');await new Promise(r=>setTimeout(r,20))}
+  canvas.dataset.audioState=context.state;
+ }
+ async function musicReady(){
+  const deadline=performance.now()+2500;while(energy<.00005){if(performance.now()>deadline)throw Error('背景音乐尚未就绪，请重试');await new Promise(r=>setTimeout(r,25))}
  }
  function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);brush.setTransform(dpr,0,0,dpr,0,0)}
  function draw(now){
@@ -42,10 +51,10 @@ export function createSoundscape(foreground,canvas){
   brush.strokeStyle='#8b65a7';brush.lineWidth=1.6;brush.shadowColor='#aa84c348';brush.shadowBlur=7;brush.stroke();brush.shadowBlur=0;
   frame=requestAnimationFrame(draw);
  }
- function resume(){if(started)start();gain();if(!frame){last=0;frame=requestAnimationFrame(draw)}}
- document.addEventListener('pointerdown',start,{capture:true});document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')start()},{capture:true});
+ function resume(){if(started)start().catch(()=>{});gain();if(!frame){last=0;frame=requestAnimationFrame(draw)}}
+ document.addEventListener('pointerdown',()=>start().catch(()=>{}),{capture:true});document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')start().catch(()=>{})},{capture:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){gain();context?.suspend();cancelAnimationFrame(frame);frame=0;energy=0}else resume()});
  window.addEventListener('pagehide',()=>{gain();context?.suspend();cancelAnimationFrame(frame);frame=0});window.addEventListener('pageshow',resume);
  const observer=new ResizeObserver(resize);observer.observe(canvas);resize();frame=requestAnimationFrame(draw);
- return {setForegroundActive(value){ducked=value;gain()},toggleMusic(){muted=!muted;start();gain();controls()},refreshControls:controls};
+ return {prepare,ensureReady:start,musicReady,async validate(bytes){prepare();await context.decodeAudioData(bytes.slice(0))},setForegroundActive(value){ducked=value;gain()},toggleMusic(){muted=!muted;start().catch(()=>{});gain();controls()},refreshControls:controls};
 }

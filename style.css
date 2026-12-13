@@ -40,3 +40,8 @@
 #app{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 @media(min-width:700px){#app{padding-bottom:82px}}
+
+.audio-gate{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:30px;background:#f8f6fcf5;backdrop-filter:blur(10px);color:var(--purple)}
+.audio-gate[hidden],.audio-gate [hidden]{display:none!important}.audio-gate p{font-size:16px;text-align:center;line-height:1.7}.audio-gate .primary{max-width:280px}
+.loading-ring{width:34px;height:34px;border:2px solid #ded3e8;border-top-color:#765196;border-radius:50%;animation:loading-spin .8s linear infinite}
+@keyframes loading-spin{to{transform:rotate(360deg)}}
