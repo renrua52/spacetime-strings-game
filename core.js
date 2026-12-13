@@ -2,7 +2,20 @@ export const TAU=Math.PI*2;
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function rng(seed){let a=seed>>>0;return ()=>{a+=0x6D2B79F5;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296}}
 export function shuffle(a,r=Math.random){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-export function makeQuiz(seed){const r=rng(seed),odd=Math.floor(r()*4);const base=[60,64,67,69,67,64,62,60];let variants=[{notes:base,beats:[1,1,1,1,1,1,1,2],correct:true},{notes:base.map((n,i)=>i===4?n+2:n),beats:[1,1,1,1,1,1,1,2]},{notes:[60,64,69,67,67,64,62,60],beats:[1,1,1,1,1,1,1,2]},{notes:base,beats:[1,1,1,.5,1.5,1,1,2]}];let types=shuffle(['sine','triangle','square','saw'],r),target=types[Math.floor(r()*4)];return {freqs:[0,1,2,3].map(i=>i===odd?456:440),odd,base,variants:shuffle(variants,r),types,target}}
+export const CHALLENGE=Object.freeze({baseFrequency:440,frequencyDelta:3,detuneCents:5,rhythmShiftSeconds:.008});
+export function makeQuiz(seed){
+ const r=rng(seed),odd=Math.floor(r()*4),base=[60,64,67,69,67,64,62,60],beats=[1,1,1,1,1,1,1,2];
+ const highAt=1+Math.floor(r()*6),lowAt=1+Math.floor(r()*6),timeAt=1+Math.floor(r()*5);
+ const cents=CHALLENGE.detuneCents/100,shift=CHALLENGE.rhythmShiftSeconds/.3;
+ const variants=[
+  {notes:[...base],beats:[...beats],correct:true},
+  {notes:base.map((n,i)=>i===highAt?n+cents:n),beats:[...beats]},
+  {notes:base.map((n,i)=>i===lowAt?n-cents:n),beats:[...beats]},
+  {notes:[...base],beats:beats.map((v,i)=>i===timeAt?v+shift:i===timeAt+1?v-shift:v)}
+ ];
+ const types=shuffle(['sine','triangle','square','saw'],r),target=types[Math.floor(r()*4)];
+ return {freqs:[0,1,2,3].map(i=>CHALLENGE.baseFrequency+(i===odd?CHALLENGE.frequencyDelta:0)),odd,base,variants:shuffle(variants,r),types,target};
+}
 export const SENSORS=[{x:1.6,y:3,label:'A'},{x:6.4,y:3,label:'B'},{x:4,y:4.8,label:'C'}];
 export const SOLUTION=[{x:1.4,y:1.3},{x:6.4,y:1.6},{x:4.3,y:4.7}];
 export const INITIAL=[{x:1,y:1},{x:4,y:1},{x:7,y:1}];
