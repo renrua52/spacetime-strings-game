@@ -1,5 +1,5 @@
-import {createSoundscape} from './soundscape.js?v=melody-2';
-import {CHALLENGE,clamp,makeQuiz,waveValue,normalizeWave,resample,encodeWave,decodeWave,renderNotes,renderTimbreTone,wavBytes,melodyNotes,compose,INITIAL,SOLUTION,SENSORS,TARGETS,roomStatus} from './core.js?v=melody-2';
+import {createSoundscape} from './soundscape.js?v=rhythm-1';
+import {CHALLENGE,clamp,makeQuiz,waveValue,normalizeWave,resample,encodeWave,decodeWave,renderNotes,renderTimbreTone,wavBytes,melodyNotes,compose,INITIAL,SOLUTION,SENSORS,TARGETS,roomStatus} from './core.js?v=rhythm-1';
 const $=s=>document.querySelector(s),app=$('#app'),audio=$('#audio');
 const soundscape=createSoundscape(audio,$('#livingString'));
 let seed=crypto.getRandomValues(new Uint32Array(1))[0],quiz=makeQuiz(seed),stage='home',q=0,selected=null,answers=[],sources=INITIAL.map(p=>({...p})),wave=null,rawWave=null,shared=false,playingKey=null,currentURL=null,resultURL=null,resultBlob=null,resultDuration=0,cleanup=null,activeSource=0,toastTimer;
@@ -73,7 +73,7 @@ function answer(){
  const correct=answers[q].correct;
  const idx=q===1?quiz.variants.findIndex(v=>v.correct):q===2?quiz.types.indexOf(quiz.target):null;
  const detail=q<3?`你的选择：${'ABCD'[answers[q].selected]} · 正确答案：${'ABCD'[idx]}`:`${answers[q].status.filter(s=>s.ok).length} / 3 处达标 · 三处均达标才算正确`;
- const explain=q===1?`另三段分别将一个音升高一个全音、降低一个全音，或将一处音符的时值延长一倍。`:q===2?({sine:'正弦波只含单一频率，声音最纯净。',triangle:'三角波含衰减较快的奇次谐波，声音较柔和。',square:'方波富含奇次谐波，声音较明亮。',saw:'锯齿波含整数倍频谐波，声音明亮、带有嗡鸣感。'}[quiz.target]):'本模型中，互不相干的声源声强相加，靠近测点会增强声强。可参考下图调整位置。';
+ const explain=q===1?`另三段分别将一个音升高一个全音、降低一个全音，或让相邻两音前长后短，总时值不变。`:q===2?({sine:'正弦波只含单一频率，声音最纯净。',triangle:'三角波含衰减较快的奇次谐波，声音较柔和。',square:'方波富含奇次谐波，声音较明亮。',saw:'锯齿波含整数倍频谐波，声音明亮、带有嗡鸣感。'}[quiz.target]):'本模型中，互不相干的声源声强相加，靠近测点会增强声强。可参考下图调整位置。';
  shell(`<section class="fade-in"><h1 class="answer-verdict ${correct?'is-correct':''}">${correct?'回答正确':'回答错误'}</h1><p class="answer-choice">${detail}</p><div class="answer-box">${q===2?waveform(quiz.target):''}<p>${explain}</p>${q===3?'<div id="solutionRoom" aria-label="参考音源布局"></div>':''}</div></section><div class="footer-actions"><button class="primary" id="next">${q===3?'去创造自己的声音':'下一段实验'}</button></div>`);
  if(q===3){let str='<svg viewBox="0 0 400 300" style="width:100%;max-height:180px;margin-top:15px;border:1px solid #e4dcec;border-radius:12px">';for(const p of SENSORS)str+=`<circle cx="${p.x*50}" cy="${p.y*50}" r="12" fill="#e6f0eb"/><text x="${p.x*50-22}" y="${p.y*50+12}" font-size="36" text-anchor="end" fill="#398474">${p.label}</text>`;for(let i=0;i<3;i++)str+=`<circle cx="${SOLUTION[i].x*50}" cy="${SOLUTION[i].y*50}" r="28" fill="#795599"/><text x="${SOLUTION[i].x*50}" y="${SOLUTION[i].y*50+12}" font-size="36" fill="white" text-anchor="middle">${i+1}</text>`;$('#solutionRoom').innerHTML=str+'</svg>'}
  $('#next').onclick=()=>{q++;selected=null;goto('intro')};

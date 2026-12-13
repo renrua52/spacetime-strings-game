@@ -1,4 +1,4 @@
-import {wavBytes,backgroundScore} from './core.js?v=melody-2';
+import {wavBytes,backgroundScore} from './core.js?v=rhythm-1';
 // Original 112 BPM loop. Audio is synthesized locally; no external music files.
 export function backgroundLoop(sr=22050){
  const {beat,length,melody,bass}=backgroundScore(),samples=new Float32Array(Math.ceil(length*sr));

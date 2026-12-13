@@ -2,16 +2,23 @@ export const TAU=Math.PI*2;
 export const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function rng(seed){let a=seed>>>0;return ()=>{a+=0x6D2B79F5;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296}}
 export function shuffle(a,r=Math.random){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-export const CHALLENGE=Object.freeze({baseFrequency:440,frequencyDelta:3,melodySemitones:2,rhythmDurationMultiplier:2});
+export const CHALLENGE=Object.freeze({baseFrequency:440,frequencyDelta:3,melodySemitones:2,rhythmShiftBeats:.5});
 export function makeQuiz(seed){
  const r=rng(seed),odd=Math.floor(r()*4),base=[60,64,67,69,67,64,62,60,62,65,69,72,71,67,64,60],beats=[1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,3];
- const highAt=1+Math.floor(r()*(base.length-2)),lowAt=1+Math.floor(r()*(base.length-2)),timeAt=1+Math.floor(r()*(base.length-3));
+ const highAt=1+Math.floor(r()*(base.length-2)),lowAt=1+Math.floor(r()*(base.length-2));
+ // Alter two equal notes inside the same four-beat bar, preserving every later onset.
+ let beatPosition=0;const rhythmPairs=[];
+ for(let i=0;i<beats.length-1;i++){
+  if(i>0&&beats[i]===1&&beats[i+1]===1&&beatPosition%4<=2)rhythmPairs.push(i);
+  beatPosition+=beats[i];
+ }
+ const timeAt=rhythmPairs[Math.floor(r()*rhythmPairs.length)];
  const semitones=CHALLENGE.melodySemitones;
  const variants=[
   {notes:[...base],beats:[...beats],correct:true},
   {notes:base.map((n,i)=>i===highAt?n+semitones:n),beats:[...beats]},
   {notes:base.map((n,i)=>i===lowAt?n-semitones:n),beats:[...beats]},
-  {notes:[...base],beats:beats.map((v,i)=>i===timeAt?v*CHALLENGE.rhythmDurationMultiplier:v)}
+  {notes:[...base],beats:beats.map((v,i)=>i===timeAt?v+CHALLENGE.rhythmShiftBeats:i===timeAt+1?v-CHALLENGE.rhythmShiftBeats:v)}
  ];
  const types=shuffle(['sine','triangle','square','saw'],r),target=types[Math.floor(r()*4)];
  return {freqs:[0,1,2,3].map(i=>CHALLENGE.baseFrequency+(i===odd?CHALLENGE.frequencyDelta:0)),odd,base,baseBeats:beats,variants:shuffle(variants,r),types,target};
