@@ -1,4 +1,4 @@
-import {createSoundscape} from './soundscape.js?v=continuous-1';
+import {createSoundscape} from './soundscape.js?v=echo-1';
 import {CHALLENGE,clamp,makeQuiz,waveValue,normalizeWave,resample,encodeWave,decodeWave,renderNotes,wavBytes,melodyNotes,compose,INITIAL,SOLUTION,SENSORS,TARGETS,roomStatus} from './core.js?v=hard-2';
 const $=s=>document.querySelector(s),app=$('#app'),audio=$('#audio');
 const soundscape=createSoundscape(audio,$('#livingString'));

@@ -54,9 +54,14 @@ export function createSoundscape(foreground,canvas){
   musicEnergy=0;if(musicAnalyser&&context.state==='running'){musicAnalyser.getFloatTimeDomainData(musicData);for(const x of musicData)musicEnergy+=x*x;musicEnergy=Math.sqrt(musicEnergy/musicData.length)}
   canvas.dataset.musicTime=background.currentTime.toFixed(3);canvas.dataset.musicLevel=musicEnergy.toFixed(5);
   const amplitude=Math.min(ducked?23:4,energy*175),phase=now*.0028;canvas.dataset.level=energy.toFixed(5);canvas.dataset.amplitude=amplitude.toFixed(2);
-  brush.clearRect(0,0,w,h);brush.beginPath();
-  for(let x=0;x<=w;x+=2){const u=x/w,envelope=Math.sin(Math.PI*u),v=reduce.matches?0:(Math.sin(u*Math.PI*6-phase)+.28*Math.sin(u*Math.PI*12+phase*.7))/1.28;const y=h*.5+amplitude*envelope*v;x?brush.lineTo(x,y):brush.moveTo(x,y)}
-  brush.strokeStyle='#8b65a7';brush.lineWidth=1.6;brush.shadowColor='#aa84c348';brush.shadowBlur=7;brush.stroke();brush.shadowBlur=0;
+  brush.clearRect(0,0,w,h);
+  const layers=[{shift:-.8,scale:1.28,alpha:.15},{shift:.65,scale:1.12,alpha:.23},{shift:-.4,scale:.85,alpha:.34},{shift:.3,scale:.7,alpha:.46},{shift:0,scale:1,alpha:.92}];
+  for(const layer of layers){
+   brush.beginPath();const swing=Math.min(h*.5-4,amplitude*layer.scale),offset=phase+layer.shift;
+   for(let x=0;x<=w;x+=2){const u=x/w,envelope=Math.sin(Math.PI*u),v=reduce.matches?0:(Math.sin(u*Math.PI*6-offset)+.28*Math.sin(u*Math.PI*12+offset*.7))/1.28;const y=h*.5+swing*envelope*v;x?brush.lineTo(x,y):brush.moveTo(x,y)}
+   brush.strokeStyle=`rgba(139,101,167,${layer.alpha})`;brush.lineWidth=layer.shift===0?1.6:1;brush.shadowColor='#aa84c348';brush.shadowBlur=layer.shift===0?7:0;brush.stroke();
+  }
+  brush.shadowBlur=0;
   frame=requestAnimationFrame(draw);
  }
  function resume(){if(started)start().catch(()=>{});gain();if(!frame){last=0;frame=requestAnimationFrame(draw)}}
