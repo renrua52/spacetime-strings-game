@@ -1,0 +1,51 @@
+// Original 112 BPM loop. Audio is synthesized locally; no external music files.
+export function backgroundLoop(sr=22050){
+ const beat=60/112,length=beat*32,samples=new Float32Array(Math.ceil(length*sr));
+ const add=(time,duration,voice)=>{const start=Math.round(time*sr),count=Math.round(duration*sr);for(let i=0;i<count;i++)samples[(start+i)%samples.length]+=voice(i/sr,i/count)};
+ const hz=m=>440*2**((m-69)/12),chords=[[48,55,60,64],[45,52,57,60],[53,60,65,69],[55,62,67,71]];
+ let noiseSeed=731;const noise=()=>{noiseSeed=(Math.imul(noiseSeed,1664525)+1013904223)>>>0;return noiseSeed/4294967296*2-1};
+ for(let step=0;step<64;step++){
+  const t=step*beat/2,chord=chords[Math.floor(step/16)%4],note=chord[[0,2,1,3,2,1,3,2][step%8]]+12,f=hz(note);
+  add(t,beat*.7,(s,p)=>(Math.sin(2*Math.PI*f*s)+.16*Math.sin(4*Math.PI*f*s))*.15*Math.min(1,s/.008)*Math.exp(-p*5)*(1-p));
+  add(t,.045,(s,p)=>noise()*.06*Math.exp(-p*8)*Math.min(1,s/.002));
+  if(step%2===0)add(t,.18,(s,p)=>Math.sin(2*Math.PI*(48*s+7*(1-Math.exp(-s*32))))*.25*Math.exp(-p*7)*Math.min(1,s/.003));
+  if(step%4===2)add(t,.12,(s,p)=>(noise()*.7+Math.sin(2*Math.PI*185*s)*.3)*.10*Math.exp(-p*7)*Math.min(1,s/.002));
+  if(step%4===0){const bass=hz(chord[0]-12);add(t,beat*1.7,(s,p)=>Math.sin(2*Math.PI*bass*s)*.16*Math.min(1,s/.015)*Math.exp(-p*3)*(1-p))}
+ }
+ return {samples,sr};
+}
+export function createSoundscape(foreground,canvas){
+ let context=null,analyser=null,musicGain=null,source=null,frame=0,data=null,started=false,muted=false,ducked=false,energy=0,last=0,w=0,h=0;
+ const brush=canvas.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ function controls(){document.querySelectorAll('.sound-icon').forEach(b=>{b.textContent=muted?'♫̸':'♪';b.setAttribute('aria-label',muted?'开启背景音乐':'关闭背景音乐');b.setAttribute('aria-pressed',String(!muted))})}
+ function gain(){if(!musicGain)return;const now=context.currentTime,value=muted||ducked||document.hidden?0:.09;musicGain.gain.cancelScheduledValues(now);if(value===0)musicGain.gain.setValueAtTime(0,now);else musicGain.gain.setTargetAtTime(value,now,.18);canvas.dataset.musicMuted=String(value===0)}
+ function start(){
+  if(!context){try{
+   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+   context=new AudioCtx();analyser=context.createAnalyser();analyser.fftSize=1024;data=new Float32Array(analyser.fftSize);analyser.connect(context.destination);
+   musicGain=context.createGain();musicGain.gain.value=0;musicGain.connect(analyser);
+   const loop=backgroundLoop(context.sampleRate),buffer=context.createBuffer(1,loop.samples.length,loop.sr);buffer.copyToChannel(loop.samples,0);
+   source=context.createBufferSource();source.buffer=buffer;source.loop=true;source.connect(musicGain);source.start();
+   context.createMediaElementSource(foreground).connect(analyser);
+   started=true;gain();
+  }catch{canvas.dataset.audioState='unavailable';return}}
+  context.resume().then(()=>{canvas.dataset.audioState=context.state}).catch(()=>{});
+ }
+ function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);brush.setTransform(dpr,0,0,dpr,0,0)}
+ function draw(now){
+  if(document.hidden){frame=0;return}const dt=Math.min((now-last)/1000||.016,.1);last=now;
+  let rms=0;if(analyser&&context.state==='running'){analyser.getFloatTimeDomainData(data);for(const x of data)rms+=x*x;rms=Math.sqrt(rms/data.length)}
+  energy+=(rms-energy)*(1-Math.exp(-dt/(rms>energy?.035:.16)));
+  const amplitude=Math.min(23,energy*175),phase=now*.0028;canvas.dataset.level=energy.toFixed(5);canvas.dataset.amplitude=amplitude.toFixed(2);
+  brush.clearRect(0,0,w,h);brush.beginPath();
+  for(let x=0;x<=w;x+=2){const u=x/w,envelope=Math.sin(Math.PI*u),v=reduce.matches?0:(Math.sin(u*Math.PI*6-phase)+.28*Math.sin(u*Math.PI*12+phase*.7))/1.28;const y=h*.5+amplitude*envelope*v;x?brush.lineTo(x,y):brush.moveTo(x,y)}
+  brush.strokeStyle='#8b65a7';brush.lineWidth=1.6;brush.shadowColor='#aa84c348';brush.shadowBlur=7;brush.stroke();brush.shadowBlur=0;
+  frame=requestAnimationFrame(draw);
+ }
+ function resume(){if(started)start();gain();if(!frame){last=0;frame=requestAnimationFrame(draw)}}
+ document.addEventListener('pointerdown',start,{capture:true});document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')start()},{capture:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){gain();context?.suspend();cancelAnimationFrame(frame);frame=0;energy=0}else resume()});
+ window.addEventListener('pagehide',()=>{gain();context?.suspend();cancelAnimationFrame(frame);frame=0});window.addEventListener('pageshow',resume);
+ const observer=new ResizeObserver(resize);observer.observe(canvas);resize();frame=requestAnimationFrame(draw);
+ return {setForegroundActive(value){ducked=value;gain()},toggleMusic(){muted=!muted;start();gain();controls()},refreshControls:controls};
+}
