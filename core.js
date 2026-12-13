@@ -4,8 +4,8 @@ export function rng(seed){let a=seed>>>0;return ()=>{a+=0x6D2B79F5;let t=Math.im
 export function shuffle(a,r=Math.random){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 export const CHALLENGE=Object.freeze({baseFrequency:440,frequencyDelta:3,detuneCents:5,rhythmShiftSeconds:.008});
 export function makeQuiz(seed){
- const r=rng(seed),odd=Math.floor(r()*4),base=[60,64,67,69,67,64,62,60],beats=[1,1,1,1,1,1,1,2];
- const highAt=1+Math.floor(r()*6),lowAt=1+Math.floor(r()*6),timeAt=1+Math.floor(r()*5);
+ const r=rng(seed),odd=Math.floor(r()*4),base=[60,64,67,69,67,64,62,60,62,65,69,72,71,67,64,60],beats=[1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,3];
+ const highAt=1+Math.floor(r()*(base.length-2)),lowAt=1+Math.floor(r()*(base.length-2)),timeAt=1+Math.floor(r()*(base.length-3));
  const cents=CHALLENGE.detuneCents/100,shift=CHALLENGE.rhythmShiftSeconds/.3;
  const variants=[
   {notes:[...base],beats:[...beats],correct:true},
@@ -14,7 +14,7 @@ export function makeQuiz(seed){
   {notes:[...base],beats:beats.map((v,i)=>i===timeAt?v+shift:i===timeAt+1?v-shift:v)}
  ];
  const types=shuffle(['sine','triangle','square','saw'],r),target=types[Math.floor(r()*4)];
- return {freqs:[0,1,2,3].map(i=>CHALLENGE.baseFrequency+(i===odd?CHALLENGE.frequencyDelta:0)),odd,base,variants:shuffle(variants,r),types,target};
+ return {freqs:[0,1,2,3].map(i=>CHALLENGE.baseFrequency+(i===odd?CHALLENGE.frequencyDelta:0)),odd,base,baseBeats:beats,variants:shuffle(variants,r),types,target};
 }
 export const SENSORS=[{x:1.6,y:3,label:'A'},{x:6.4,y:3,label:'B'},{x:4,y:4.8,label:'C'}];
 export const SOLUTION=[{x:1.4,y:1.3},{x:6.4,y:1.6},{x:4.3,y:4.7}];
