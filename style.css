@@ -83,3 +83,5 @@
 }
 
 #app{padding-top:max(clamp(8px,2svh,20px),var(--safe-top))}@media(max-height:620px){[data-stage="answer"][data-question="3"] .answer-meta{display:none}}
+
+.frequency-verdict.is-correct{color:var(--green)}.frequency-choice{margin-top:12px;font-size:14px;line-height:1.7;color:var(--muted)}.frequency-results{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin:24px 0}.frequency-results>div{justify-content:flex-start;gap:12px;padding:0;border:0}.frequency-results dt,.frequency-results dd,.frequency-results dd span{font-family:inherit;font-size:14px;color:var(--muted)}
