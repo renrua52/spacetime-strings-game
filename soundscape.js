@@ -1,17 +1,17 @@
-import {wavBytes} from './core.js?v=hard-2';
+import {wavBytes,backgroundScore} from './core.js?v=melody-1';
 // Original 112 BPM loop. Audio is synthesized locally; no external music files.
 export function backgroundLoop(sr=22050){
- const beat=60/112,length=beat*32,samples=new Float32Array(Math.ceil(length*sr));
+ const {beat,length,melody,bass}=backgroundScore(),samples=new Float32Array(Math.ceil(length*sr));
  const add=(time,duration,voice)=>{const start=Math.round(time*sr),count=Math.round(duration*sr);for(let i=0;i<count;i++)samples[(start+i)%samples.length]+=voice(i/sr,i/count)};
- const hz=m=>440*2**((m-69)/12),chords=[[48,55,60,64],[45,52,57,60],[53,60,65,69],[55,62,67,71]];
+ const hz=m=>440*2**((m-69)/12);
  let noiseSeed=731;const noise=()=>{noiseSeed=(Math.imul(noiseSeed,1664525)+1013904223)>>>0;return noiseSeed/4294967296*2-1};
  for(let step=0;step<64;step++){
-  const t=step*beat/2,chord=chords[Math.floor(step/16)%4],note=chord[[0,2,1,3,2,1,3,2][step%8]]+12,f=hz(note);
-  add(t,beat*.7,(s,p)=>(Math.sin(2*Math.PI*f*s)+.16*Math.sin(4*Math.PI*f*s))*.15*Math.min(1,s/.008)*Math.exp(-p*5)*(1-p));
+  const {start:t,midi:note,dur}=melody[step],f=hz(note);
+  add(t,dur,(s,p)=>(Math.sin(2*Math.PI*f*s)+.16*Math.sin(4*Math.PI*f*s))*.15*Math.min(1,s/.008)*Math.exp(-p*5)*(1-p));
   add(t,.045,(s,p)=>noise()*.06*Math.exp(-p*8)*Math.min(1,s/.002));
   if(step%2===0)add(t,.18,(s,p)=>Math.sin(2*Math.PI*(48*s+7*(1-Math.exp(-s*32))))*.25*Math.exp(-p*7)*Math.min(1,s/.003));
   if(step%4===2)add(t,.12,(s,p)=>(noise()*.7+Math.sin(2*Math.PI*185*s)*.3)*.10*Math.exp(-p*7)*Math.min(1,s/.002));
-  if(step%4===0){const bass=hz(chord[0]-12);add(t,beat*1.7,(s,p)=>Math.sin(2*Math.PI*bass*s)*.16*Math.min(1,s/.015)*Math.exp(-p*3)*(1-p))}
+  if(step%4===0){const note=bass[step/4],f=hz(note.midi);add(t,note.dur,(s,p)=>Math.sin(2*Math.PI*f*s)*.16*Math.min(1,s/.015)*Math.exp(-p*3)*(1-p))}
  }
  return {samples,sr};
 }
